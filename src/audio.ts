@@ -3,7 +3,7 @@
 
 let ctx: AudioContext | null = null;
 let master: GainNode, sfxBus: GainNode, musicBus: GainNode, verb: ConvolverNode;
-const KEY = 'scootaway';
+const KEY = 'traffic-dodge';
 const prefs = { music: localStorage.getItem(`${KEY}.music`) !== '0', sfx: localStorage.getItem(`${KEY}.sfx`) !== '0' };
 const MUSIC_VOL = 0.32;
 

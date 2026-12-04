@@ -6,10 +6,10 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const cv = $<HTMLCanvasElement>('scene');
 const g = cv.getContext('2d')!;
 const best = {
-  get score() { return Number(localStorage.getItem('scootaway.best') || 0); },
-  set score(v: number) { localStorage.setItem('scootaway.best', String(v)); },
-  get metres() { return Number(localStorage.getItem('scootaway.bestM') || 0); },
-  set metres(v: number) { localStorage.setItem('scootaway.bestM', String(v)); },
+  get score() { return Number(localStorage.getItem('traffic-dodge.best') || 0); },
+  set score(v: number) { localStorage.setItem('traffic-dodge.best', String(v)); },
+  get metres() { return Number(localStorage.getItem('traffic-dodge.bestM') || 0); },
+  set metres(v: number) { localStorage.setItem('traffic-dodge.bestM', String(v)); },
 };
 
 let run = new Run(1);
@@ -294,7 +294,7 @@ function openMenu() {
 const click = (id: string, fn: () => void) => $(id).addEventListener('click', () => { unlock(); sfx('click'); fn(); });
 click('play', start);
 click('how-btn', () => show('how'));
-click('how-close', () => { localStorage.setItem('scootaway.seenHow', '1'); openMenu(); });
+click('how-close', () => { localStorage.setItem('traffic-dodge.seenHow', '1'); openMenu(); });
 click('pause', pause);
 click('resume', resume);
 click('restart', start);
@@ -313,7 +313,7 @@ addEventListener('keydown', e => {
   if (k === 'escape' || k === 'p') {
     if (state === 'ride') return pause();
     if (state === 'paused') return resume();
-    if (k === 'escape' && !$('how').hidden) { localStorage.setItem('scootaway.seenHow', '1'); return openMenu(); }
+    if (k === 'escape' && !$('how').hidden) { localStorage.setItem('traffic-dodge.seenHow', '1'); return openMenu(); }
     if (k === 'escape' && !$('end').hidden) return openMenu();
   }
   if (!$('end').hidden && k === 'enter' && document.activeElement === document.body) { e.preventDefault(); $('end-primary').click(); }
@@ -338,13 +338,13 @@ addEventListener('pointermove', e => { if (holds.has(e.pointerId) && e.target ==
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 addEventListener('blur', () => pause());
 
-if (!localStorage.getItem('scootaway.seenHow')) { openMenu(); show('how'); } else openMenu();
+if (!localStorage.getItem('traffic-dodge.seenHow')) { openMenu(); show('how'); } else openMenu();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   addEventListener('load', () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}));
 }
 
-(window as unknown as Record<string, unknown>).__scoot = {
+(window as unknown as Record<string, unknown>).__dodge = {
   get run() { return run; },
   get state() { return state; },
   start,

@@ -1,12 +1,12 @@
-# Scootaway
+# Traffic Dodge
 
 **Status: Finished (v1.0, December 2026).** Playable on desktop and phones, installable, plays offline.
 
 An endless top-down scooter dash. Ride a delivery scooter up a busy street, weaving past cars, vans and cones, grabbing parcels and skidding through puddles. The street speeds up as the day goes from morning to afternoon, sunset and night. One bump ends the ride, unless you've picked up a helmet.
 
-**Play:** https://scootaway.vercel.app · also in the [Foundry Arcade](https://foundry-arcade.vercel.app)
+**Play:** https://zach-shirley.github.io/traffic-dodge/ · also in the [Foundry Arcade](https://foundry-arcade.vercel.app)
 
-![Scootaway: the delivery scooter riding past a van and cars, with a parcel ahead](docs/screenshot.png)
+![Traffic Dodge: the delivery scooter riding past a van and cars, with a parcel ahead](docs/screenshot.png)
 
 ## How to play
 
@@ -24,14 +24,14 @@ npm install
 npm run dev        # http://127.0.0.1:5511
 npm test
 npm run build      # base "/"
-BASE_PATH=/play/scootaway/ npm run build   # or: npx vite build --base=/play/scootaway/
+BASE_PATH=/play/traffic-dodge/ npm run build   # or: npx vite build --base=/play/traffic-dodge/
 ```
 
 On Git Bash for Windows, set `MSYS_NO_PATHCONV=1` before passing `BASE_PATH`. When previewing a base-path build, pass the same `BASE_PATH` to `vite preview`.
 
 ## How it works
 
-Vite and TypeScript with no runtime dependencies, drawn on a 2D canvas. `src/engine.ts` holds the rules apart from the drawing: steering (quick, slippery in puddles), rising speed, spawning, collisions, helmets and close shaves. Every row of traffic leaves a "safe lane" open. The safe lane only drifts one lane at a time, and both lanes stay open during the drift, so rows that slide into each other still leave a way through. Rows sit further apart as the speed rises, so there's time to change lanes. On screen, the street and houses take a time-of-day tint, street lamps and the scooter's headlight glow at night, and traffic is drawn on top with only a light tint so it stays easy to see. All music and sound effects are synthesised in code with Web Audio (`src/audio.ts`): an original synth-pop loop whose tempo follows your speed, and parcel blips that climb a scale. `build/pwa-plugin.ts` writes a service worker that precaches the build relative to its own scope.
+Vite and TypeScript with no runtime dependencies, drawn on a 2D canvas. `src/engine.ts` holds the rules apart from the drawing: steering (quick, slippery in puddles), rising speed, spawning, collisions, helmets and close shaves. Every row of traffic leaves a "safe lane" open. The safe lane only drifts one lane at a time, and both lanes stay open during the drift, so rows that slide into each other still leave a way through. Rows sit further apart as the speed rises, so there's time to change lanes. On screen, the street and houses take a time-of-day tint, street lamps and the scooter's headlight glow at night, and traffic is drawn on top with only a light tint so it stays easy to see. All music and sound effects are synthesised in code with Web Audio (`src/audio.ts`): an original synth-pop loop whose tempo follows your speed, and parcel blips that climb a scale. The live site is built and published to GitHub Pages by `.github/workflows/pages.yml` (tests, then a build with base path `/traffic-dodge/`). `build/pwa-plugin.ts` writes a service worker that precaches the build relative to its own scope.
 
 ## Verification
 
@@ -47,7 +47,7 @@ Vite and TypeScript with no runtime dependencies, drawn on a 2D canvas. `src/eng
 
 ## Story
 
-Part of Foundry's Arcade Classics set: quick, original takes on well-known genres for the Foundry Arcade, a hub of browser games aimed at roughly 11 to 13 year olds. Endless dodge-the-traffic games are a familiar idea. Scootaway's own pieces are the delivery scooter and parcels, the helmet save, close shaves, the morning-to-night ride and the music that speeds up with you.
+Part of Foundry's Arcade Classics set: quick, original takes on well-known genres for the Foundry Arcade, a hub of browser games aimed at roughly 11 to 13 year olds. Endless dodge-the-traffic games are a familiar idea. Traffic Dodge's own pieces are the delivery scooter and parcels, the helmet save, close shaves, the morning-to-night ride and the music that speeds up with you.
 
 ## AI assistance and Zach's role
 

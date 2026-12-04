@@ -1,6 +1,6 @@
 {
-  "name": "Scootaway",
-  "short_name": "Scootaway",
+  "name": "Traffic Dodge",
+  "short_name": "Traffic Dodge",
   "description": "Ride a delivery scooter up an endless street. Dodge traffic, grab parcels, ride into the night.",
   "start_url": "./",
   "scope": "./",

@@ -1,4 +1,4 @@
-// Scootaway rules: ride a delivery scooter up an endless street. Weave past cars and cones,
+// Traffic Dodge rules: ride a delivery scooter up an endless street. Weave past cars and cones,
 // grab parcels, skid through puddles. One bump ends the run, unless you're wearing a helmet.
 // Every row of traffic leaves at least one lane open, so there is always a way through.
 
