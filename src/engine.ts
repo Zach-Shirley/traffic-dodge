@@ -142,7 +142,7 @@ export class Run {
             this.over = true; this.events.push({ type: 'crash', kind: th.kind }); return;
           }
         }
-      } else if ((th.kind === 'car' || th.kind === 'van') && dy < th.h / 2 + PLAYER_H / 2 && dx < (th.w + PLAYER_W) / 2 + 14 && !this.nearIds.has(th.id)) {
+      } else if ((th.kind === 'car' || th.kind === 'van') && dy < th.h / 2 + PLAYER_H / 2 && dx < (th.w + PLAYER_W) / 2 + 42 && !this.nearIds.has(th.id)) {
         // close shave bonus
         this.nearIds.add(th.id); this.bonus += 10; this.events.push({ type: 'near' });
       }

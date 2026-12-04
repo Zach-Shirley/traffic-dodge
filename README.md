@@ -1,6 +1,6 @@
 # Traffic Dodge
 
-**Status: Finished (v1.0, December 2026).** Playable on desktop and phones, installable, plays offline.
+**Status: Finished (v1.1, December 2026).** Playable on desktop and phones, installable, plays offline.
 
 An endless top-down scooter dash. Ride a delivery scooter up a busy street, weaving past cars, vans and cones, grabbing parcels and skidding through puddles. The street speeds up as the day goes from morning to afternoon, sunset and night. One bump ends the ride, unless you've picked up a helmet.
 
@@ -12,7 +12,7 @@ An endless top-down scooter dash. Ride a delivery scooter up a busy street, weav
 
 - Steer left and right with the arrow keys or A/D. On a phone, hold the left or right side of the screen, or the arrow buttons.
 - Dodge cars, vans and cones. One bump ends the ride. A helmet ⛑️ saves you from one bump.
-- Parcels are +25. Riding right past a car is a close shave: +10. Your score is metres ridden plus those bonuses.
+- Parcels are +25. Riding right past a car in the next lane is a close shave: +10. Your score is metres ridden plus those bonuses.
 - Puddles make the scooter slide for a moment.
 - Every row of traffic leaves at least one lane open, so there is always a way through.
 - P or Esc pauses. Enter rides again after a bump. Your best score and farthest ride are saved on this device.
@@ -37,7 +37,7 @@ Vite and TypeScript with no runtime dependencies, drawn on a 2D canvas. `src/eng
 
 - `npm test` (7 tests): across 8 seeds and 150 seconds each, no slice of the road ever has all four lanes blocked; a bot rider that plans its lane changes survives the full three minutes on at least 7 of 8 seeds and passes 5 km on all of them; riding straight up the middle crashes; speed rises and caps; parcels score, a helmet saves exactly one bump; puddles make steering slippery; the scooter stays on the road.
 - Headless Chromium (Playwright): how-to, menu, riding and night at 1280×720, 390×844 and 844×390 (arrow buttons appear on touch screens); a 25-second ride steered with real arrow-key presses (1,140 m, 9 parcels); pause holds the ride; a crash shows the end screen (Space can't press a button, Enter rides again); touch steering on a phone; best score saved. No console errors.
-- A separate AI agent play-tested the live site in a browser.
+- A separate AI agent play-tested the live site in a browser (menu and toggles, a real ride, helmet save, parcels, puddles, pause, end screen, saved best, night riding, touch steering on phone portrait and landscape) and found no blocking bugs. Its one fix is in v1.1: a close shave used to need you almost touching a car, so a normal pass in the next lane never scored. Now it does.
 - Not tested: real phones and how the music sounds on phone speakers.
 
 ## Known limitations
