@@ -22,10 +22,10 @@ export function rng(seed: number) {
 }
 const laneX = (l: number) => (l + 0.5) * LANE_W;
 export const ZONES = ['Morning', 'Afternoon', 'Sunset', 'Night'];
-export const ZONE_LEN = 3000;      // metres per time-of-day
+export const ZONE_LEN = 1500;      // metres per time-of-day
 
 export class Run {
-  x = laneX(1.5);
+  x = laneX(1);       // start in the lane the first rows leave open
   vx = 0;
   things: Thing[] = [];
   t = 0;
@@ -39,7 +39,7 @@ export class Run {
   events: Event[] = [];
   private r: () => number;
   private id = 0;
-  private nextRow = 400;     // distance at which the next row spawns (at the top of the view)
+  private nextRow = 120;     // distance at which the next row spawns (at the top of the view)
   private safe = 1;          // the lane every row leaves open
   private oldSafe = 1;
   private transitionUntil = 0;
@@ -79,7 +79,7 @@ export class Run {
   private add(kind: Kind, lane: number, y: number, extra: Partial<Thing> = {}) {
     const size: Record<Kind, [number, number]> = { car: [70, 104], van: [74, 138], cone: [28, 28], puddle: [62, 40], parcel: [30, 30], helmet: [30, 30] };
     const [w, h] = size[kind];
-    const drive = kind === 'car' || kind === 'van' ? 0.2 : 0;
+    const drive = kind === 'car' || kind === 'van' ? 0.12 : 0;   // slow enough that cones never catch up with them
     this.things.push({ id: ++this.id, kind, x: laneX(lane) + (extra.x ?? 0), y, w, h, drive: drive * this.speed, tint: Math.floor(this.r() * 6) });
   }
 
@@ -96,7 +96,7 @@ export class Run {
     if (this.dist < this.transitionUntil) open.add(this.oldSafe);
     const y = -320;   // well above the view, so nothing pops in on tall screens
     const blockable = [...Array(LANES).keys()].filter(l => !open.has(l));
-    const heat = Math.min(1, this.t / 120);
+    const heat = Math.min(1, this.t / 100);
     const nBlock = Math.min(blockable.length, r() < 0.25 + 0.5 * heat ? 2 : 1);
     const shuffled = blockable.sort(() => r() - 0.5);
     const blocked = shuffled.slice(0, nBlock);

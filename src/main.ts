@@ -68,11 +68,16 @@ function drawSides(scroll: number) {
       const h = ((k * 7919 + (side > 0 ? 13 : 0)) >>> 0) % 5;
       const x = side < 0 ? -34 - 30 - 70 : ROAD + 34 + 30;
       if (h < 3) {
-        const colors = ['#f4d7b0', '#cfe3f5', '#f6c1c1', '#d9f0c8', '#e9d9f5'];
-        g.fillStyle = colors[(k + h + (side > 0 ? 2 : 0)) % colors.length]; rr(sx(x), sy(y), 70 * S, 110 * S, 6 * S); g.fill();
-        g.fillStyle = ['#b5523b', '#4a5f8a', '#6b4a3a'][h]; rr(sx(x - 6), sy(y - 8), 82 * S, 58 * S, 6 * S); g.fill();
-        g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(sx(x - 6), sy(y + 18), 82 * S, 2 * S);
-        g.fillStyle = '#ffe9a0'; const dx = side < 0 ? 70 - 14 : 4; g.fillRect(sx(x + dx), sy(y + 64), 10 * S, 22 * S);   // door facing the street
+        // a roof seen from above: two slopes, a ridge, tiles, a chimney and a path to the pavement
+        const [lit, dim] = [['#c8664a', '#a34c36'], ['#5d78ab', '#465d8a'], ['#8a6250', '#694738']][h];
+        const rw = 78, rh = 104;
+        g.fillStyle = 'rgba(0,0,0,.18)'; rr(sx(x + 1), sy(y + 8), rw * S, rh * S, 4 * S); g.fill();
+        g.fillStyle = '#d9d2c2'; g.fillRect(sx(side < 0 ? x + rw - 4 : x - 34), sy(y + 46), 34 * S, 12 * S);
+        g.fillStyle = side < 0 ? dim : lit; rr(sx(x - 4), sy(y), rw * S, rh * S, 4 * S); g.fill();
+        g.fillStyle = side < 0 ? lit : dim; g.fillRect(sx(x - 4 + rw / 2), sy(y), rw / 2 * S, rh * S);
+        g.fillStyle = 'rgba(0,0,0,.1)'; for (let q = 13; q < rh; q += 13) g.fillRect(sx(x - 4), sy(y + q), rw * S, 1.5 * S);
+        g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(sx(x - 5 + rw / 2), sy(y), 3 * S, rh * S);
+        g.fillStyle = '#7d4a3c'; g.fillRect(sx(x + 8), sy(y + 18), 12 * S, 12 * S); g.fillStyle = '#3a2620'; g.fillRect(sx(x + 11), sy(y + 21), 6 * S, 6 * S);
       } else {
         g.fillStyle = '#4e9a4a'; g.beginPath(); g.arc(sx(x + 35), sy(y + 50), 30 * S, 0, 7); g.fill();
         g.fillStyle = '#3f8a3c'; g.beginPath(); g.arc(sx(x + 28), sy(y + 44), 16 * S, 0, 7); g.fill();
@@ -191,6 +196,15 @@ function draw() {
   for (const th of run.things) if (th.kind !== 'puddle') drawThing(th, night);
   g.restore();
   if (L.dark > 0) { g.save(); g.beginPath(); g.rect(sx(0), 0, ROAD * S, H); g.clip(); g.fillStyle = `rgba(10,14,40,${L.dark * 0.3})`; g.fillRect(0, 0, W, H); g.restore(); }
+  // wind streaks once the scooter gets going
+  if (state === 'ride') {
+    const rush = Math.max(0, (run.speed - 480) / 380);
+    g.fillStyle = `rgba(255,255,255,${0.22 * rush})`;
+    for (let i = 0; i < 10; i++) {
+      const wx = (i * 137) % ROAD, wy = ((i * 211 + run.dist * 1.7) % (VIEW + 300)) - 200;
+      g.fillRect(sx(wx), sy(wy), 2 * S, (40 + 60 * rush) * S);
+    }
+  }
   drawScooter(night);
   for (const p of pops) {
     g.globalAlpha = Math.max(0, 1 - p.t / 0.9); g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3;
