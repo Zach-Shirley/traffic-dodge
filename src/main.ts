@@ -1,5 +1,5 @@
 import './style.css';
-import { LANES, LANE_W, PLAYER_H, PLAYER_W, PLAYER_Y, ROAD, Run, VIEW, ZONES, ZONE_LEN, type Thing } from './engine';
+import { LANES, LANE_W, PLAYER_H, PLAYER_W, PLAYER_Y, ROAD, Run, TURBO_PARCELS, TURBO_TIME, VIEW, ZONES, ZONE_LEN, type Thing } from './engine';
 import { getPrefs, resetParcels, setMusic, setRide, setSfx, sfx, unlock } from './audio';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -19,6 +19,8 @@ let touchSteer = 0;
 let last = performance.now();
 let shake = 0, near = 0, flash = 0;
 const pops: { x: number; y: number; text: string; t: number }[] = [];
+const flung: { th: Thing; vx: number; vy: number; spin: number; a: number; t: number }[] = [];   // knocked flying by the turbo
+let smashes = 0;
 let W = 0, H = 0, S = 1, ox = 0, oy = 0, dpr = 1;
 
 function resize() {
@@ -139,8 +141,16 @@ function drawThing(th: Thing, night: number) {
     }
   }
 }
+function drawFlung(night: number) {
+  for (const f of flung) { g.save(); g.translate(sx(f.th.x), sy(f.th.y)); g.rotate(f.a); const k = 1 + Math.sin(Math.min(1, f.t / 0.9) * Math.PI) * 0.45; g.scale(k, k); g.globalAlpha = Math.max(0, Math.min(1, 2.4 - f.t * 2)); g.translate(-sx(f.th.x), -sy(f.th.y)); drawThing(f.th, night); g.restore(); }
+}
 function drawScooter(night: number) {
   const x = sx(run.x), y = sy(PLAYER_Y);
+  if (run.turbo > 0) {   // flames behind, a bow wave in front
+    const f = Math.min(1, run.turbo / 0.4);
+    for (const [w, l, c] of [[13, 74, '#ff5a2a'], [9, 52, '#ffb02a'], [5, 30, '#fff3b0']] as const) { const q = l * f * (0.85 + Math.random() * 0.3); g.fillStyle = c; g.beginPath(); g.moveTo(x - w * S, y + 24 * S); g.quadraticCurveTo(x - w * 0.6 * S, y + (24 + q * 0.6) * S, x, y + (24 + q) * S); g.quadraticCurveTo(x + w * 0.6 * S, y + (24 + q * 0.6) * S, x + w * S, y + 24 * S); g.fill(); }
+    g.strokeStyle = `rgba(255,240,170,${0.85 * f})`; g.lineWidth = 5 * S; g.lineCap = 'round'; g.beginPath(); g.arc(x, y + 4 * S, 44 * S, -Math.PI * 0.86, -Math.PI * 0.14); g.stroke();
+  }
   const tilt = run.vx / 470 * 0.18;
   g.save(); g.translate(x, y); g.rotate(tilt);
   if (run.invuln > 0 && Math.floor(run.invuln * 10) % 2 === 0) g.globalAlpha = 0.45;
@@ -156,6 +166,7 @@ function drawScooter(night: number) {
   g.fillStyle = '#333'; g.fillRect(-w / 2 - 2 * S, -h / 2 + 10 * S, w + 4 * S, 4 * S);  // handlebars
   g.fillStyle = '#ffcc3a'; rr(-12 * S, 6 * S, 24 * S, 20 * S, 3 * S); g.fill();         // delivery box
   g.fillStyle = '#c98a4a'; g.fillRect(-12 * S, 14 * S, 24 * S, 3 * S);
+  for (let i = 0; i < run.fuel; i++) { g.fillStyle = i % 2 ? '#b97a3c' : '#d79a55'; g.strokeStyle = 'rgba(60,30,10,.5)'; g.lineWidth = 1; rr((-10 + (i % 2) * 2) * S, (18 - i * 4) * S, 18 * S, 10 * S, 2 * S); g.fill(); g.stroke(); }   // the parcels you're carrying
   g.fillStyle = run.helmet ? '#e8453c' : '#f4c9a0'; g.beginPath(); g.arc(0, -4 * S, 9 * S, 0, 7); g.fill();  // rider
   if (run.helmet) { g.fillStyle = '#ffd25a'; g.fillRect(-2 * S, -13 * S, 4 * S, 12 * S); }
   else { g.fillStyle = '#5a3a2a'; g.beginPath(); g.arc(0, -2 * S, 8 * S, 0.1, Math.PI - 0.1); g.fill(); }
@@ -198,7 +209,7 @@ function draw() {
   if (L.dark > 0) { g.save(); g.beginPath(); g.rect(sx(0), 0, ROAD * S, H); g.clip(); g.fillStyle = `rgba(10,14,40,${L.dark * 0.3})`; g.fillRect(0, 0, W, H); g.restore(); }
   // wind streaks once the scooter gets going
   if (state === 'ride') {
-    const rush = Math.max(0, (run.speed - 480) / 380);
+    const rush = Math.max(0, Math.min(1.6, (run.speed - 480) / 380));
     g.fillStyle = `rgba(255,255,255,${0.22 * rush})`;
     for (let i = 0; i < 10; i++) {
       const wx = (i * 137) % ROAD, wy = ((i * 211 + run.dist * 1.7) % (VIEW + 300)) - 200;
@@ -206,6 +217,7 @@ function draw() {
     }
   }
   drawScooter(night);
+  drawFlung(night);
   for (const p of pops) {
     g.globalAlpha = Math.max(0, 1 - p.t / 0.9); g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3;
     g.font = `900 ${Math.round(18 * Math.max(0.8, S))}px ui-rounded, system-ui, sans-serif`; g.textAlign = 'center';
@@ -223,12 +235,17 @@ function frame(now: number) {
   shake = Math.max(0, shake - dt * 2); flash = Math.max(0, flash - dt * 3);
   for (const p of pops) p.t += dt;
   while (pops.length && pops[0].t > 0.9) pops.shift();
+  if (state !== 'paused') for (const f of flung) { f.t += dt; f.th.x += f.vx * dt; f.th.y += f.vy * dt; f.a += f.spin * dt; }
+  while (flung.length && flung[0].t > 1.2) flung.shift();
   if (state === 'ride') {
     const steer = (steerKeys.r ? 1 : 0) - (steerKeys.l ? 1 : 0) || touchSteer;
     run.step(dt, steer);
     setRide(true, Math.min(1, (run.speed - 380) / 480));
     for (const e of run.drain()) {
       if (e.type === 'parcel') { sfx('parcel'); pops.push({ x: e.x, y: e.y, text: `+${e.points}`, t: 0 }); }
+      else if (e.type === 'ready') { sfx('zone'); }
+      else if (e.type === 'turbo') { sfx('go'); banner('Turbo!'); learn('turbo'); }
+      else if (e.type === 'smash') { sfx('save'); shake = 0.45; smashes++; const s = Math.sign(e.thing.x - run.x) || (run.x < ROAD / 2 ? 1 : -1); flung.push({ th: e.thing, vx: s * (260 + Math.random() * 160), vy: -520 - Math.random() * 200, spin: s * (4 + Math.random() * 5), a: 0, t: 0 }); }
       else if (e.type === 'helmet') { sfx('helmet'); banner('Helmet on!'); }
       else if (e.type === 'save') { sfx('save'); shake = 0.5; banner('Saved by the helmet!'); }
       else if (e.type === 'splash') sfx('splash');
@@ -237,12 +254,32 @@ function frame(now: number) {
       else if (e.type === 'crash') crash(e.kind);
     }
     hud();
+    if (Math.abs(run.vx) > 100) learn('steer');
   }
+  hint();
   draw();
 }
 requestAnimationFrame(frame);
 
+// tips while you ride, each until you've done it once
+const coarse = matchMedia('(pointer: coarse)').matches;
+const learned = new Set((localStorage.getItem('traffic-dodge.learned') || '').split(','));
+function learn(what: string) { if (!learned.has(what)) { learned.add(what); localStorage.setItem('traffic-dodge.learned', [...learned].filter(Boolean).join()); } }
+function hint() {
+  let text = '';
+  if (state === 'ride') {
+    if (!learned.has('steer')) text = coarse ? 'Hold ◀ or ▶ to steer' : 'Steer with ← and →';
+    else if (!learned.has('turbo') && run.fuel >= TURBO_PARCELS) text = `${coarse ? 'Tap ⚡' : 'Press Space'} for turbo: smash through anything!`;
+    else if (!learned.has('turbo') && run.fuel === 0 && run.metres > 40) text = `${TURBO_PARCELS} parcels fill your turbo`;
+  }
+  if ($('hint').textContent !== text) $('hint').textContent = text;
+  $('hint').hidden = !text;
+}
 function hud() {
+  const full = run.turbo > 0 ? run.turbo / TURBO_TIME : run.fuel / TURBO_PARCELS;
+  $('turbo').style.setProperty('--full', `${Math.round(full * 360)}deg`);
+  $('turbo').classList.toggle('ready', run.fuel >= TURBO_PARCELS); $('turbo').classList.toggle('going', run.turbo > 0);
+  $('turbo-n').textContent = run.turbo > 0 ? '' : run.fuel >= TURBO_PARCELS ? (coarse ? 'Turbo!' : 'Space') : `${run.fuel}/${TURBO_PARCELS}`;
   $('metres').textContent = String(run.metres);
   $('parcels').textContent = String(run.parcels);
   $('score').textContent = String(run.score);
@@ -252,11 +289,11 @@ function banner(text: string) { const b = $('banner'); b.textContent = text; b.c
 
 function start() {
   run = new Run((Math.random() * 1e9) | 0);
-  near = 0; pops.length = 0; resetParcels();
+  near = smashes = 0; pops.length = flung.length = 0; resetParcels();
   state = 'ride';
   hideAll();
   $('hud').hidden = false;
-  $('touch').hidden = !matchMedia('(pointer: coarse)').matches;
+  $('touch').hidden = !coarse; $('turbo').hidden = false;
   steerKeys = { l: false, r: false }; touchSteer = 0;
   sfx('go'); banner('Go!');
   last = performance.now();
@@ -273,7 +310,7 @@ function crash(kind: string) {
   setTimeout(() => {
     $('end-title').textContent = kind === 'cone' ? 'Bonk! Hit a cone' : kind === 'van' ? 'Bump! Hit a van' : 'Bump! Hit a car';
     $('end-score').textContent = String(score);
-    $('end-text').innerHTML = `${m} m · ${run.parcels} parcel${run.parcels === 1 ? '' : 's'} · ${near} close shave${near === 1 ? '' : 's'} · reached ${ZONES[run.zone].toLowerCase()}<br>` +
+    $('end-text').innerHTML = `${m} m · ${run.parcels} parcel${run.parcels === 1 ? '' : 's'} · ${near} close shave${near === 1 ? '' : 's'}${smashes ? ` · ${smashes} smashed` : ''} · reached ${ZONES[run.zone].toLowerCase()}<br>` +
       (isBest ? (prev ? `New best! (was ${prev})` : 'First ride!') : `Your best is ${prev}.`);
     if (isBest && prev) sfx('best');
     show('end');
@@ -298,7 +335,7 @@ function syncToggles() {
 }
 function openMenu() {
   state = 'menu'; setRide(false);
-  $('hud').hidden = true; $('touch').hidden = true;
+  $('hud').hidden = true; $('touch').hidden = true; $('turbo').hidden = true; flung.length = 0;
   run = new Run(7); // a quiet street behind the menu
   $('records').textContent = best.score ? `Best score ${best.score} · farthest ${best.metres} m` : '';
   syncToggles();
@@ -324,6 +361,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'arrowleft' || k === 'a') { steerKeys.l = true; if (state === 'ride') e.preventDefault(); }
   if (k === 'arrowright' || k === 'd') { steerKeys.r = true; if (state === 'ride') e.preventDefault(); }
+  if (state === 'ride' && (k === ' ' || k === 'arrowup' || k === 'w')) { e.preventDefault(); if (!e.repeat) run.boost(); }
   if (k === 'escape' || k === 'p') {
     if (state === 'ride') return pause();
     if (state === 'paused') return resume();
@@ -337,6 +375,7 @@ addEventListener('keyup', e => {
   if (k === 'arrowleft' || k === 'a') steerKeys.l = false;
   if (k === 'arrowright' || k === 'd') steerKeys.r = false;
 });
+$('turbo').addEventListener('pointerdown', e => { e.preventDefault(); unlock(); if (state === 'ride') run.boost(); });
 // touch / mouse: hold either side of the screen (or the arrow buttons)
 const holds = new Map<number, number>();
 function updTouch() {
@@ -352,7 +391,7 @@ addEventListener('pointermove', e => { if (holds.has(e.pointerId) && e.target ==
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 addEventListener('blur', () => pause());
 
-if (!localStorage.getItem('traffic-dodge.seenHow')) { openMenu(); show('how'); } else openMenu();
+openMenu();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   addEventListener('load', () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}));

@@ -13,6 +13,7 @@ An endless top-down scooter dash. Ride a delivery scooter up a busy street, weav
 - Steer left and right with the arrow keys or A/D. On a phone, hold the left or right side of the screen, or the arrow buttons.
 - Dodge cars, vans and cones. One bump ends the ride. A helmet ⛑️ saves you from one bump.
 - Parcels are +25. Riding right past a car in the next lane is a close shave: +10. Your score is metres ridden plus those bonuses.
+- Five parcels fill the turbo. Space, ↑ or the ⚡ button fires it: for 2.6 seconds you go half as fast again and knock cars and cones flying. Use it for distance, or save it for when you're boxed in.
 - Puddles make the scooter slide for a moment.
 - Every row of traffic leaves at least one lane open, so there is always a way through.
 - P or Esc pauses. Enter rides again after a bump. Your best score and farthest ride are saved on this device.

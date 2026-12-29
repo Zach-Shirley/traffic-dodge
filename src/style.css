@@ -91,3 +91,14 @@ html, body { margin: 0; height: 100%; background: #3a4a5c; overflow: hidden; tou
 .tbtn.on { background: rgba(255, 204, 58, 0.5); }
 .end-score { margin: 0; text-align: center; font-size: 44px; font-weight: 900; }
 .banner { top: 30%; }
+.turbo { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: 82px; height: 82px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; touch-action: none; color: #fff; font: inherit; font-weight: 900;
+  background: radial-gradient(circle at center, #1d2a40 0 62%, transparent 63%), conic-gradient(#ffcc3a var(--full, 0deg), rgba(20, 28, 40, 0.75) 0); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+.turbo[hidden] { display: none; }
+.turbo i { font-style: normal; font-size: 26px; line-height: 1; filter: grayscale(1) opacity(0.6); }
+.turbo span { font-size: 13px; line-height: 1.2; }
+.turbo.ready { animation: ready 0.7s ease-in-out infinite alternate; background: radial-gradient(circle at center, #ff7a2a 0 62%, transparent 63%), conic-gradient(#ffcc3a 360deg, #ffcc3a 0); }
+.turbo.ready i, .turbo.going i { filter: none; }
+@keyframes ready { to { box-shadow: 0 0 26px 6px rgba(255, 204, 58, 0.75); } }
+.hint { position: fixed; left: 50%; top: 42%; bottom: auto; animation: none; transform: translateX(-50%); width: max-content; max-width: 92vw; padding: 9px 16px; border-radius: 18px; text-align: center; font-weight: 800; font-size: 15px; background: rgba(20, 28, 40, 0.86); border: 1px solid rgba(255, 255, 255, 0.25); pointer-events: none; }
+.hint[hidden] { display: none; }
+@media (min-width: 700px) { .turbo { left: calc(50% + min(50vh, 40vw)); } }

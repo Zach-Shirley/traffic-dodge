@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LANES, LANE_W, PLAYER_Y, Run, VIEW } from '../src/engine';
+import { LANES, LANE_W, PLAYER_Y, Run, TURBO_PARCELS, TURBO_TIME, VIEW } from '../src/engine';
 
 const DT = 1 / 60;
 const blocker = (k: string) => k === 'car' || k === 'van' || k === 'cone';
@@ -111,4 +111,22 @@ describe('pickups and bumps', () => {
     for (let i = 0; i < 120; i++) { run.step(DT, -1); run.things = []; }
     expect(run.x).toBeGreaterThan(10);
   });
+});
+
+describe('turbo', () => {
+  const thing = (kind: 'parcel' | 'car' | 'puddle', run: Run, id: number) => ({ id, kind, x: run.x, y: PLAYER_Y, w: 40, h: 40, drive: 0, tint: 0 });
+  it('five parcels fill it, it fires once, and more parcels are not lost points', () => {
+    const run = new Run(5); expect(run.boost()).toBe(false);
+    for (let i = 0; i < TURBO_PARCELS + 1; i++) { run.things = [thing('parcel', run, i)]; run.step(0.001, 0); }
+    expect(run.fuel).toBe(TURBO_PARCELS); expect(run.bonus).toBe(25 * (TURBO_PARCELS + 1)); expect(run.drain().filter(e => e.type === 'ready').length).toBe(1);
+    expect(run.boost()).toBe(true); expect(run.fuel).toBe(0); expect(run.boost()).toBe(false);
+  });
+  it('is faster, knocks things flying without points, ignores puddles, and ends with a moment of safety', () => {
+    const run = new Run(5); run.fuel = TURBO_PARCELS; const v = run.speed; run.boost(); expect(run.speed / v).toBeCloseTo(1.5, 5);
+    run.things = [thing('car', run, 1), thing('puddle', run, 2)]; run.step(0.001, 0);
+    expect(run.over).toBe(false); expect(run.smashed).toBe(1); expect(run.bonus).toBe(0); expect(run.skid).toBe(0);
+    for (let t = 0; t < TURBO_TIME; t += DT) { run.things = []; run.step(DT, 0); }
+    expect(run.turbo).toBe(0); expect(run.invuln).toBeGreaterThan(0.5); expect(run.speed).toBe(run.pace);
+  });
+  it('a ride without it is just as it was', () => { const a = new Run(9), b = new Run(9); for (let i = 0; i < 600; i++) { a.step(DT, 0); b.step(DT, 0); } expect(a.pace).toBe(a.speed); expect(a.dist).toBe(b.dist); });
 });

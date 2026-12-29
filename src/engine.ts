@@ -9,11 +9,15 @@ export const VIEW = 900;           // how far ahead the player can see
 export const PLAYER_Y = 760;       // scooter's distance from the top of the view
 export const PLAYER_W = 30, PLAYER_H = 56;
 
+export const TURBO_PARCELS = 5;      // parcels that fill the turbo
+export const TURBO_TIME = 2.6, TURBO_SPEED = 1.5;
+
 export type Kind = 'car' | 'van' | 'cone' | 'puddle' | 'parcel' | 'helmet';
 export interface Thing { id: number; kind: Kind; x: number; y: number; w: number; h: number; drive: number; tint: number }
 export type Event =
   | { type: 'parcel'; x: number; y: number; points: number }
   | { type: 'helmet' } | { type: 'splash' } | { type: 'save' }
+  | { type: 'ready' } | { type: 'turbo' } | { type: 'turbo-end' } | { type: 'smash'; thing: Thing }
   | { type: 'near' } | { type: 'crash'; kind: Kind } | { type: 'zone'; zone: number };
 
 export function rng(seed: number) {
@@ -32,6 +36,9 @@ export class Run {
   dist = 0;            // world units travelled (10 units = 1 m)
   parcels = 0;
   bonus = 0;
+  fuel = 0;            // parcels towards the next turbo
+  turbo = 0;           // seconds of turbo left
+  smashed = 0;
   helmet = false;
   invuln = 0;
   skid = 0;
@@ -47,7 +54,15 @@ export class Run {
 
   constructor(seed = Date.now()) { this.r = rng(seed); }
 
-  get speed() { return Math.min(860, 380 + 6 * this.t); }
+  /** the street's own pace; turbo comes on top */
+  get pace() { return Math.min(860, 380 + 6 * this.t); }
+  get speed() { return this.pace * (this.turbo > 0 ? TURBO_SPEED : 1); }
+  /** Fire the turbo: faster for a moment, and anything in the way is knocked flying. */
+  boost() {
+    if (this.over || this.turbo > 0 || this.fuel < TURBO_PARCELS) return false;
+    this.fuel = 0; this.turbo = TURBO_TIME; this.skid = 0; this.events.push({ type: 'turbo' });
+    return true;
+  }
   get metres() { return Math.floor(this.dist / 10); }
   get score() { return this.metres + this.bonus; }
   get zone() { return Math.min(ZONES.length - 1, Math.floor(this.metres / ZONE_LEN)); }
@@ -68,6 +83,7 @@ export class Run {
     if (this.x <= PLAYER_W / 2 + 4 || this.x >= ROAD - PLAYER_W / 2 - 4) this.vx = 0;
     this.skid = Math.max(0, this.skid - dt);
     this.invuln = Math.max(0, this.invuln - dt);
+    if (this.turbo > 0 && (this.turbo -= dt) <= 0) { this.turbo = 0; this.invuln = Math.max(this.invuln, 0.9); this.events.push({ type: 'turbo-end' }); }
 
     for (const th of this.things) th.y += (v - th.drive) * dt;
     this.things = this.things.filter(th => th.y - th.h / 2 < VIEW + 40);
@@ -80,11 +96,11 @@ export class Run {
     const size: Record<Kind, [number, number]> = { car: [70, 104], van: [74, 138], cone: [28, 28], puddle: [62, 40], parcel: [30, 30], helmet: [30, 30] };
     const [w, h] = size[kind];
     const drive = kind === 'car' || kind === 'van' ? 0.12 : 0;   // slow enough that cones never catch up with them
-    this.things.push({ id: ++this.id, kind, x: laneX(lane) + (extra.x ?? 0), y, w, h, drive: drive * this.speed, tint: Math.floor(this.r() * 6) });
+    this.things.push({ id: ++this.id, kind, x: laneX(lane) + (extra.x ?? 0), y, w, h, drive: drive * this.pace, tint: Math.floor(this.r() * 6) });
   }
 
   private spawnRow() {
-    const v = this.speed;
+    const v = this.pace;
     const r = this.r;
     // now and then the safe lane drifts one lane over, with both lanes open for a while
     if (this.dist > this.transitionUntil && r() < 0.35) {
@@ -126,6 +142,7 @@ export class Run {
       if (hitX && hitY) {
         if (th.kind === 'parcel') {
           this.parcels++; const points = 25; this.bonus += points;
+          if (this.fuel < TURBO_PARCELS && ++this.fuel === TURBO_PARCELS) this.events.push({ type: 'ready' });
           this.events.push({ type: 'parcel', x: th.x, y: th.y, points });
           this.things.splice(this.things.indexOf(th), 1);
         } else if (th.kind === 'helmet') {
@@ -133,7 +150,10 @@ export class Run {
           this.things.splice(this.things.indexOf(th), 1);
         } else if (th.kind === 'puddle') {
           if (this.skid <= 0) this.events.push({ type: 'splash' });
-          this.skid = 0.7;
+          if (this.turbo <= 0) this.skid = 0.7;
+        } else if (this.turbo > 0) {
+          this.smashed++; this.events.push({ type: 'smash', thing: th });
+          this.things.splice(this.things.indexOf(th), 1);
         } else if (this.invuln <= 0) {
           if (this.helmet) {
             this.helmet = false; this.invuln = 1.4; this.events.push({ type: 'save' });
