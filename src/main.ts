@@ -310,7 +310,7 @@ function crash(kind: string) {
   setTimeout(() => {
     $('end-title').textContent = kind === 'cone' ? 'Bonk! Hit a cone' : kind === 'van' ? 'Bump! Hit a van' : 'Bump! Hit a car';
     $('end-score').textContent = String(score);
-    $('end-text').innerHTML = `${m} m · ${run.parcels} parcel${run.parcels === 1 ? '' : 's'} · ${near} close shave${near === 1 ? '' : 's'}${smashes ? ` · ${smashes} smashed` : ''} · reached ${ZONES[run.zone].toLowerCase()}<br>` +
+    $('end-text').innerHTML = `${m} m · ${run.parcels} parcel${run.parcels === 1 ? '' : 's'} · ${near} close shave${near === 1 ? '' : 's'}${smashes ? ` · ${smashes} smashed` : ''}${run.zone ? ` · reached ${ZONES[run.zone].toLowerCase()}` : ''}<br>` +
       (isBest ? (prev ? `New best! (was ${prev})` : 'First ride!') : `Your best is ${prev}.`);
     if (isBest && prev) sfx('best');
     show('end');
